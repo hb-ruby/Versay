@@ -1,0 +1,63 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+h1 {
+  font-size: 1.5rem;
+}
+
+h2 {
+  font-size: 1rem;
+}
+
+blockquote {
+  margin: 1rem 0;
+  padding-left: 1rem;
+  border-left: 3px solid;
+}
+
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.5rem;
+  /* Below 16px, iOS zooms the page when the box is focused. */
+  font: inherit;
+  font-size: 1rem;
+}
+
+button {
+  padding: 0.6rem 1rem;
+  font: inherit;
+}
+
+.buttons {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.panel {
+  min-height: 3rem;
+  margin: 0;
+  padding: 0.5rem;
+  border: 1px solid gray;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+#log {
+  max-height: 20rem;
+  overflow-y: auto;
+  font-size: 0.75rem;
+}
