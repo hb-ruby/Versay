@@ -73,3 +73,16 @@ export async function loadPassage(
   const title = from === 1 ? titles[chapter] : undefined;
   return { reference, translation: "BSB", text, ...(title && { title }) };
 }
+
+export type Selection = { book: Book; chapter: number; from: number; to: number };
+
+/** Turns a BSB reference such as "John 1:1-5" back into what was picked. */
+export function parseReference(reference: string): Selection | undefined {
+  const match = reference.match(/^(.+) (\d+):(\d+)(?:-(\d+))?$/);
+  const book = books.find(({ name }) => name === match?.[1]);
+  if (!match || !book) return undefined;
+  const [chapter, from, to] = [match[2], match[3], match[4] ?? match[3]].map(Number);
+  const verses = verseNumbers(book, chapter);
+  if (from > to || !verses.includes(from) || !verses.includes(to)) return undefined;
+  return { book, chapter, from, to };
+}

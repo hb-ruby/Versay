@@ -87,6 +87,22 @@ describe("loadPassage", () => {
   });
 });
 
+describe("parseReference", () => {
+  test("reads single verses and ranges", () => {
+    expect(bible.parseReference("John 3:16")).toEqual({
+      book: book("JHN"), chapter: 3, from: 16, to: 16,
+    });
+    expect(bible.parseReference("Song of Solomon 8:10-14")).toEqual({
+      book: book("SNG"), chapter: 8, from: 10, to: 14,
+    });
+  });
+
+  test.each(["John", "Jonn 3:16", "John 22:1", "John 3:37", "John 5:4", "John 3:5-2"])(
+    "doesn't accept %s",
+    (reference) => expect(bible.parseReference(reference)).toBeUndefined(),
+  );
+});
+
 test("the book files match the index", async () => {
   let verses = 0;
   let omitted = 0;

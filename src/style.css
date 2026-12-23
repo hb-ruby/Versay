@@ -89,6 +89,23 @@ select {
   font-size: 1.25rem;
 }
 
+#saved-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#saved-list li {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.open-saved {
+  flex: 1;
+  text-align: left;
+}
+
 footer {
   margin-top: 3rem;
   font-size: 0.875rem;

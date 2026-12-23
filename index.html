@@ -21,11 +21,13 @@
       </div>
 
       <section aria-live="polite">
-        <h2 id="reference"></h2>
+        <h2 id="reference" tabindex="-1"></h2>
         <p id="title" class="verse-title" hidden></p>
         <p id="text" class="verse-text"></p>
       </section>
       <button id="retry" type="button" hidden>Try again</button>
+      <button id="save" type="button" disabled>Save</button>
+      <p id="save-error" role="alert"></p>
 
       <section>
         <h2><label for="recitation">Recite it</label></h2>
@@ -40,6 +42,13 @@
           aria-describedby="recitation-help"
         ></textarea>
         <button id="clear" type="button">Clear</button>
+      </section>
+
+      <section>
+        <h2>Saved verses</h2>
+        <p><span id="saved-message" role="status"></span>
+          <button id="undo" type="button" hidden>Undo</button></p>
+        <ul id="saved-list"></ul>
       </section>
 
       <!-- An installed app has no address bar, so the test page needs a link. -->
