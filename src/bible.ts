@@ -1,0 +1,64 @@
+import index from "./bsb-index.json";
+
+/** A verse to practise, whether from the BSB or pasted in by the user. */
+export type Verse = {
+  reference: string;
+  translation: string;
+  text: string;
+  /** A Psalm's title, e.g. "A Psalm of David." Shown but not recited. */
+  title?: string;
+};
+
+export type Book = {
+  id: string;
+  name: string;
+  /** Number of verses in each chapter, starting with chapter 1. */
+  verses: number[];
+  /** Verses the BSB leaves out of its main text, e.g. "5:4". */
+  omitted: string[];
+};
+
+type BookText = {
+  chapters: string[][];
+  /** Psalm titles by chapter number. */
+  titles: Record<string, string>;
+};
+
+export const books: Book[] = index;
+
+/** The verse numbers that can be picked in a chapter. */
+export function verseNumbers(book: Book, chapter: number): number[] {
+  const count = book.verses[chapter - 1] ?? 0;
+  return Array.from({ length: count }, (_, i) => i + 1).filter(
+    (verse) => !book.omitted.includes(`${chapter}:${verse}`),
+  );
+}
+
+const loaded = new Map<string, Promise<BookText>>();
+
+async function fetchBook(book: Book): Promise<BookText> {
+  const response = await fetch(`${import.meta.env.BASE_URL}bsb/v1/${book.id}.json`);
+  if (!response.ok) throw new Error(`Couldn't load ${book.name} (${response.status})`);
+  return response.json();
+}
+
+/** Downloads a book's text, or reuses it if it's already in memory. */
+export function loadBook(book: Book): Promise<BookText> {
+  let text = loaded.get(book.id);
+  if (!text) {
+    text = fetchBook(book);
+    loaded.set(book.id, text);
+    // Forget a failed download, so that trying again works.
+    text.catch(() => loaded.delete(book.id));
+  }
+  return text;
+}
+
+export async function loadVerse(book: Book, chapter: number, verse: number): Promise<Verse> {
+  const reference = `${book.name} ${chapter}:${verse}`;
+  const { chapters, titles } = await loadBook(book);
+  const text = chapters[chapter - 1]?.[verse - 1];
+  if (!text) throw new Error(`${reference} isn't in the BSB`);
+  const title = verse === 1 ? titles[chapter] : undefined;
+  return { reference, translation: "BSB", text, ...(title && { title }) };
+}
