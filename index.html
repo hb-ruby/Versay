@@ -20,6 +20,36 @@
         <label>To verse <select id="to"></select></label>
       </div>
 
+      <details id="paste">
+        <summary>Use another translation</summary>
+        <p id="paste-help">
+          Versay includes the Berean Standard Bible (BSB). To memorise a verse in another
+          translation, copy it from any Bible app or website and paste it here. Verse numbers,
+          footnotes and line breaks are removed for you.
+        </p>
+        <form id="paste-form">
+          <label>Verse text
+            <textarea
+              id="paste-text"
+              rows="5"
+              autocomplete="off"
+              aria-describedby="paste-help"
+              required
+            ></textarea>
+          </label>
+          <div class="paste-details">
+            <label>Reference
+              <input id="paste-reference" placeholder="John 3:16" autocomplete="off" required />
+            </label>
+            <label>Translation
+              <input id="paste-translation" placeholder="NIV" autocomplete="off" required />
+            </label>
+          </div>
+          <p id="paste-error" role="alert"></p>
+          <button type="submit">Practise this verse</button>
+        </form>
+      </details>
+
       <section aria-live="polite">
         <h2 id="reference" tabindex="-1"></h2>
         <p id="title" class="verse-title" hidden></p>

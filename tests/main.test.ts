@@ -184,3 +184,64 @@ test("says so when saved passages can't be read, and leaves them alone", async (
   expect(localStorage.getItem("saved-passages")).toBe("not JSON");
   log.mockRestore();
 });
+
+const field = (id: string) => find<HTMLInputElement>(id);
+
+function paste(text: string): void {
+  const event = new Event("paste", { bubbles: true, cancelable: true });
+  Object.assign(event, { clipboardData: { getData: () => text } });
+  find("paste-text").dispatchEvent(event);
+}
+
+const submitPaste = () => find<HTMLFormElement>("paste-form").requestSubmit();
+
+test("cleans a pasted verse, fills in its details, and can save it", async () => {
+  paste("16 For God so loved[a] the world\n17 For God did not\n\nJohn 3:16-17 NIV");
+  expect(field("paste-text").value).toBe("For God so loved the world For God did not");
+  expect(field("paste-reference").value).toBe("John 3:16-17");
+  expect(field("paste-translation").value).toBe("NIV");
+
+  submitPaste();
+  await shows("John 3:16-17 (NIV)");
+  expect(find("text").textContent).toBe("For God so loved the world For God did not");
+  expect(field("paste-text").value).toBe("");
+  saveButton().click();
+  expect(savedNames()).toEqual(["John 3:16-17 (NIV)"]);
+
+  // The menus are emptied, so the verse picked before can be picked again.
+  expect(menu("book").value).toBe("");
+  pick("book", "JHN");
+  await shows("John 1:1 (BSB)");
+});
+
+test("doesn't replace details the user has typed, or undo their corrections", async () => {
+  field("paste-reference").value = "My verse";
+  field("paste-translation").value = "Mine";
+  paste("16 For God\nJohn 3:16 NIV");
+  field("paste-text").value = "12 For God";
+  field("paste-text").dispatchEvent(new Event("change"));
+  submitPaste();
+  await shows("My verse (Mine)");
+  expect(find("text").textContent).toBe("12 For God");
+});
+
+test("cleans text that arrives without a paste event", () => {
+  field("paste-text").value = "16For God so loved[a]\nthe world";
+  field("paste-text").dispatchEvent(new Event("change"));
+  expect(field("paste-text").value).toBe("For God so loved the world");
+});
+
+test("puts a space between verses pasted one after another", () => {
+  paste("16 For God so loved the world.");
+  paste("17 For God did not send");
+  expect(field("paste-text").value).toBe("For God so loved the world. For God did not send");
+});
+
+test("asks for details that are only spaces", () => {
+  paste("For God so loved the world");
+  field("paste-reference").value = " ";
+  field("paste-translation").value = " ";
+  submitPaste();
+  expect(find("paste-error").textContent).toMatch(/^Add the verse text/);
+  expect(find("reference").textContent).toBe("John 3:16 (BSB)");
+});

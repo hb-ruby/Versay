@@ -6,6 +6,7 @@ import {
   type Book,
   type Passage,
 } from "./bible";
+import { cleanVerse } from "./clean";
 import { find } from "./dom";
 import {
   isSamePassage,
@@ -33,6 +34,12 @@ const saveError = find("save-error");
 const savedList = find("saved-list");
 const savedMessage = find("saved-message");
 const undoButton = find<HTMLButtonElement>("undo");
+const pasteSection = find<HTMLDetailsElement>("paste");
+const pasteForm = find<HTMLFormElement>("paste-form");
+const pasteText = find<HTMLTextAreaElement>("paste-text");
+const pasteReference = find<HTMLInputElement>("paste-reference");
+const pasteTranslation = find<HTMLInputElement>("paste-translation");
+const pasteError = find("paste-error");
 
 function selectedBook(): Book {
   return books[bookMenu.selectedIndex];
@@ -70,6 +77,12 @@ function setMenus(reference: string): void {
   fromMenu.value = String(selection.from);
   fillTo();
   toMenu.value = String(selection.to);
+}
+
+/** Empties the menus, so that picking any BSB verse counts as a change. */
+function clearMenus(): void {
+  bookMenu.selectedIndex = -1;
+  for (const menu of [chapterMenu, fromMenu, toMenu]) menu.replaceChildren();
 }
 
 /** The passage on screen, or undefined while one is loading. */
@@ -120,12 +133,14 @@ function startPassage(): void {
   showPassage();
 }
 
-function openSaved(saved: SavedPassage): void {
+/** Shows a saved or pasted passage, which doesn't need downloading. */
+function openPassage(passage: Passage): void {
   latestRequest++; // Ignore any download still in progress.
   recitation.value = "";
   saveError.textContent = "";
-  if (saved.translation === "BSB") setMenus(saved.reference);
-  display(saved);
+  if (passage.translation === "BSB") setMenus(passage.reference);
+  else clearMenus();
+  display(passage);
   reference.focus(); // Also scrolls up to the passage.
 }
 
@@ -153,7 +168,7 @@ function savedItem(saved: SavedPassage): HTMLLIElement {
   openButton.type = "button";
   openButton.className = "open-saved";
   openButton.textContent = label;
-  openButton.addEventListener("click", () => openSaved(saved));
+  openButton.addEventListener("click", () => openPassage(saved));
 
   const removeButton = document.createElement("button");
   removeButton.type = "button";
@@ -206,6 +221,58 @@ undoButton.addEventListener("click", () => {
     console.error(error);
     savedMessage.textContent = `Couldn't put back ${removed.reference}.`;
   }
+});
+
+/** Whether the pasted text has been cleaned. It's only done once, so that the
+ * user can put back anything that was removed by mistake. */
+let cleaned = false;
+
+/** Cleans pasted text, and fills in the reference and translation if it has them. */
+function clean(pasted: string): string {
+  const verse = cleanVerse(pasted, pasteReference.value);
+  if (!pasteReference.value.trim()) pasteReference.value = verse.reference ?? "";
+  if (!pasteTranslation.value.trim()) pasteTranslation.value = verse.translation ?? "";
+  cleaned = true;
+  return verse.text;
+}
+
+/** Catches text that arrived without a paste event, e.g. from a keyboard's clipboard. */
+function cleanIfNeeded(): void {
+  if (!cleaned && pasteText.value.trim()) pasteText.value = clean(pasteText.value);
+}
+
+pasteText.addEventListener("paste", (event) => {
+  const pasted = event.clipboardData?.getData("text/plain");
+  if (!pasted) return;
+  event.preventDefault();
+  const { selectionStart, selectionEnd, value } = pasteText;
+  const text = clean(pasted);
+  // Keeps verses pasted one after another from running together.
+  const space = text && /\S$/.test(value.slice(0, selectionStart)) ? " " : "";
+  pasteText.setRangeText(space + text, selectionStart, selectionEnd, "end");
+});
+
+pasteText.addEventListener("input", () => {
+  if (!pasteText.value) cleaned = false;
+});
+
+pasteText.addEventListener("change", cleanIfNeeded);
+
+pasteForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  cleanIfNeeded();
+  const [text, reference, translation] = [pasteText, pasteReference, pasteTranslation].map(
+    (field) => field.value.replace(/\s+/g, " ").trim(),
+  );
+  if (!text || !reference || !translation) {
+    pasteError.textContent = "Add the verse text, its reference and the translation.";
+    return;
+  }
+  pasteForm.reset();
+  pasteError.textContent = "";
+  cleaned = false;
+  pasteSection.open = false;
+  openPassage({ reference, translation, text });
 });
 
 // Keeps the list up to date if verses are saved in another tab.
