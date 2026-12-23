@@ -18,6 +18,7 @@ Priority: **Must** = needed for the first version; **Should** = wanted soon afte
 | ID | Requirement | Priority |
 |---|---|---|
 | FR-1 | The user can select a verse by book, chapter and verse number (e.g. John 3:16). | Must |
+| FR-1a | The user can select a range of verses within a chapter (e.g. John 1:1-5). | Must |
 | FR-2 | Verses are shown in the Berean Standard Bible (BSB), which is public domain. See [Translations](#3-translations). | Must |
 | FR-3 | The app shows the full text of the selected verse. | Must |
 | FR-3a | The user can paste in their own verse text (e.g. from another translation) with a reference and a translation label, and practise it like any other verse. | Must |
@@ -102,7 +103,7 @@ Not committed to yet. Ideas to consider once the core features work.
 - **Common mistakes**: the words or phrases the user most often misses or swaps for each verse.
 - **Hint / reveal mode**: hide the verse while reciting, with an option to reveal the next word if stuck.
 - **Practice reminders**: suggest which saved verse to practise next, for example using spaced repetition.
-- **Passages**: memorise a range of verses (e.g. Psalm 23:1-6), not just one.
+- **Longer passages**: memorise a range that runs across chapters.
 - **More translations**: add licensed translations once the non-profit is set up (see [Translations](#3-translations)).
 
 ## 7. Open questions

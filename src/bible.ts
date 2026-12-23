@@ -1,7 +1,8 @@
 import index from "./bsb-index.json";
 
-/** A verse to practise, whether from the BSB or pasted in by the user. */
-export type Verse = {
+/** One or more verses to practise, from the BSB or pasted in by the user. */
+export type Passage = {
+  /** e.g. "John 3:16" or "John 1:1-5" */
   reference: string;
   translation: string;
   text: string;
@@ -54,11 +55,21 @@ export function loadBook(book: Book): Promise<BookText> {
   return text;
 }
 
-export async function loadVerse(book: Book, chapter: number, verse: number): Promise<Verse> {
-  const reference = `${book.name} ${chapter}:${verse}`;
+/** Loads verses `from` to `to` of a chapter, skipping any the BSB omits. */
+export async function loadPassage(
+  book: Book,
+  chapter: number,
+  from: number,
+  to = from,
+): Promise<Passage> {
+  const range = from === to ? `${from}` : `${from}-${to}`;
+  const reference = `${book.name} ${chapter}:${range}`;
   const { chapters, titles } = await loadBook(book);
-  const text = chapters[chapter - 1]?.[verse - 1];
+  const text = (chapters[chapter - 1] ?? [])
+    .slice(from - 1, to)
+    .filter((verse) => verse !== "")
+    .join(" ");
   if (!text) throw new Error(`${reference} isn't in the BSB`);
-  const title = verse === 1 ? titles[chapter] : undefined;
+  const title = from === 1 ? titles[chapter] : undefined;
   return { reference, translation: "BSB", text, ...(title && { title }) };
 }

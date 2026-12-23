@@ -10,24 +10,25 @@ Pick a verse from the Berean Standard Bible (or paste in text from any translati
 
 ### Prerequisites
 
-- _e.g. language runtime and version, package manager_
+- Node.js and npm
 
 ### Installation
 
 ```bash
-# steps to install dependencies
+npm install
 ```
 
 ### Running
 
 ```bash
-# steps to run the project locally
+npm run dev
 ```
 
 ### Testing
 
 ```bash
-# steps to run the tests
+npm test             # run once
+npm run test:watch   # rerun as files change
 ```
 
 ## Documentation

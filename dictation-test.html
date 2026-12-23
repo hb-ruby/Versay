@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Versay dictation test</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="Versay" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main>
+      <p><a href="/">Back to Versay</a></p>
+      <h1>Dictation test</h1>
+      <p><span id="mode"></span><br /><span id="opens"></span></p>
+      <p>Tap the box, tap the keyboard's microphone key, then read this aloud:</p>
+      <blockquote>
+        Now there was a man of the Pharisees named Nicodemus, a leader of the Jews.
+      </blockquote>
+
+      <label for="input">Dictate here</label>
+      <textarea id="input" rows="4"></textarea>
+
+      <h2>Live transcript</h2>
+      <p id="transcript" class="panel"></p>
+
+      <div class="buttons">
+        <button id="clear" type="button">Clear</button>
+        <button id="copy" type="button">Copy log</button>
+      </div>
+
+      <h2>Event log</h2>
+      <pre id="log" class="panel"></pre>
+    </main>
+    <script type="module" src="/src/dictation-test.ts"></script>
+  </body>
+</html>

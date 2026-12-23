@@ -1,60 +1,112 @@
-// Throwaway page: shows how keyboard dictation reaches a web page.
-// It only reads the text box and never writes to it during dictation.
+import { books, loadPassage, verseNumbers, type Book } from "./bible";
+import { find } from "./dom";
 
-function find<T extends HTMLElement>(id: string): T {
-  const element = document.getElementById(id);
-  if (!element) throw new Error(`Missing element: #${id}`);
-  return element as T;
+const START = { bookId: "JHN", chapter: 3, from: 16 };
+
+const bookMenu = find<HTMLSelectElement>("book");
+const chapterMenu = find<HTMLSelectElement>("chapter");
+const fromMenu = find<HTMLSelectElement>("from");
+const toMenu = find<HTMLSelectElement>("to");
+const reference = find("reference");
+const title = find("title");
+const text = find("text");
+const retryButton = find<HTMLButtonElement>("retry");
+const recitation = find<HTMLTextAreaElement>("recitation");
+const clearButton = find<HTMLButtonElement>("clear");
+
+function selectedBook(): Book {
+  return books[bookMenu.selectedIndex];
 }
 
-const input = find<HTMLTextAreaElement>("input");
-const transcript = find("transcript");
-const log = find("log");
-const copyButton = find<HTMLButtonElement>("copy");
-
-const installed = window.matchMedia("(display-mode: standalone)").matches;
-find("mode").textContent = `Opened from: ${installed ? "home screen" : "browser"}`;
-
-// Checks that saved data survives closing the app.
-const opens = Number(localStorage.getItem("opens") ?? 0) + 1;
-localStorage.setItem("opens", String(opens));
-find("opens").textContent = `Times opened here: ${opens}`;
-
-let startTime: number | undefined;
-
-function record(event: Event): void {
-  startTime ??= event.timeStamp;
-  const seconds = ((event.timeStamp - startTime) / 1000).toFixed(2);
-  const details =
-    event instanceof InputEvent
-      ? ` ${event.inputType} data=${JSON.stringify(event.data)}`
-      : "";
-  log.textContent += `${seconds}s ${event.type}${details} text=${JSON.stringify(input.value)}\n`;
-  log.scrollTop = log.scrollHeight;
+function fillChapters(): void {
+  const chapters = selectedBook().verses.map((_, i) => new Option(String(i + 1)));
+  chapterMenu.replaceChildren(...chapters);
 }
 
-input.addEventListener("input", (event) => {
-  transcript.textContent = input.value;
-  record(event);
-});
-
-for (const type of ["focus", "blur", "compositionstart", "compositionend"]) {
-  input.addEventListener(type, record);
+function selectedChapterVerses(): number[] {
+  return verseNumbers(selectedBook(), Number(chapterMenu.value));
 }
 
-find("clear").addEventListener("click", () => {
-  input.value = "";
-  transcript.textContent = "";
-  log.textContent = "";
-  startTime = undefined;
-});
+function fillFrom(): void {
+  const verses = selectedChapterVerses();
+  fromMenu.replaceChildren(...verses.map((verse) => new Option(String(verse))));
+}
 
-copyButton.addEventListener("click", async () => {
+/** Offers the "from" verse and those after it, starting on a single verse. */
+function fillTo(): void {
+  const from = Number(fromMenu.value);
+  const verses = selectedChapterVerses().filter((verse) => verse >= from);
+  toMenu.replaceChildren(...verses.map((verse) => new Option(String(verse))));
+}
+
+let latestRequest = 0;
+
+async function showPassage(): Promise<void> {
+  const request = ++latestRequest;
+  const book = selectedBook();
+  const chapter = Number(chapterMenu.value);
+  const from = Number(fromMenu.value);
+  const to = Number(toMenu.value);
+
+  reference.textContent = "";
+  title.hidden = true;
+  text.textContent = "Loading…";
+  retryButton.hidden = true;
+
   try {
-    await navigator.clipboard.writeText(log.textContent ?? "");
-    copyButton.textContent = "Copied";
-  } catch {
-    copyButton.textContent = "Copy failed";
+    const result = await loadPassage(book, chapter, from, to);
+    // Ignore a slow download if another passage has been picked since.
+    if (request !== latestRequest) return;
+    reference.textContent = `${result.reference} (${result.translation})`;
+    title.textContent = result.title ?? "";
+    title.hidden = !result.title;
+    text.textContent = result.text;
+  } catch (error) {
+    if (request !== latestRequest) return;
+    console.error(error);
+    text.textContent = "Couldn't load this passage. Check your connection and try again.";
+    retryButton.hidden = false;
   }
-  setTimeout(() => (copyButton.textContent = "Copy log"), 1500);
+}
+
+/** Shows a newly picked passage, with an empty box to recite it into. */
+function startPassage(): void {
+  recitation.value = "";
+  showPassage();
+}
+
+bookMenu.addEventListener("change", () => {
+  fillChapters();
+  fillFrom();
+  fillTo();
+  startPassage();
 });
+
+chapterMenu.addEventListener("change", () => {
+  fillFrom();
+  fillTo();
+  startPassage();
+});
+
+fromMenu.addEventListener("change", () => {
+  fillTo();
+  startPassage();
+});
+
+toMenu.addEventListener("change", startPassage);
+retryButton.addEventListener("click", showPassage);
+
+// Apart from clearing it, never write to this box: that could interrupt dictation.
+clearButton.addEventListener("click", () => {
+  recitation.value = "";
+  recitation.focus();
+});
+
+bookMenu.replaceChildren(...books.map((book) => new Option(book.name, book.id)));
+bookMenu.value = START.bookId;
+fillChapters();
+chapterMenu.value = String(START.chapter);
+fillFrom();
+fromMenu.value = String(START.from);
+fillTo();
+startPassage();
